@@ -316,7 +316,9 @@
         "tests/Css/Css1RegistryTest.php",
         "tests/Css/TextDecorationTest.php",
         "tests/Layout/TextFormattingLayoutTest.php",
-        "tests/Rendering/TextFormattingRenderingTest.php"
+        "tests/Rendering/TextFormattingRenderingTest.php",
+        "tools/validate_text_formatting.py",
+        "tools/validate_text_formatting.cjs"
       ]
     },
     {
@@ -348,7 +350,9 @@
         "tests/Css/TextTransformTest.php",
         "tests/Text/CaseTransformerTest.php",
         "tests/Font/CharacterMappingTest.php",
-        "tests/Layout/TextTransformLayoutTest.php"
+        "tests/Layout/TextTransformLayoutTest.php",
+        "tools/validate_text_formatting.py",
+        "tools/validate_text_formatting.cjs"
       ]
     },
     {
@@ -365,7 +369,9 @@
         "tests/Css/Css1RegistryTest.php",
         "tests/Css/TextDecorationTest.php",
         "tests/Layout/TextFormattingLayoutTest.php",
-        "tests/Rendering/TextFormattingRenderingTest.php"
+        "tests/Rendering/TextFormattingRenderingTest.php",
+        "tools/validate_text_formatting.py",
+        "tools/validate_text_formatting.cjs"
       ]
     },
     {

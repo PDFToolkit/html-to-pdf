@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>CSS1 text formatting</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; font-size: 16px; line-height: 24px; color: #173c4b; }
+    h1 { font-size: 24px; line-height: 30px; font-weight: normal; margin: 0 0 18px; }
+    p { margin: 0 0 16px; }
+    .page { page-break-before: always; }
+    .justify { width: 280px; text-align: justify; letter-spacing: 1px; }
+    .red { color: #c02020; }
+    .blue { color: #2040c0; }
+  </style>
+</head>
+<body>
+<h1>CSS1 text formatting</h1>
+<p id="t-upper" style="text-transform: uppercase">u1 café Straße 123</p>
+<p id="t-lower" style="text-transform: lowercase">L2 ÉCOLE STRASSE 123</p>
+<p id="t-cap" style="text-transform: capitalize">c3 élève déjà vu</p>
+<p id="t-inherit" style="text-transform: uppercase">i4 parent <span style="text-transform: none">Mixed child</span> fin</p>
+<p id="t-boundary" style="text-transform: capitalize">b5 le <span>pet</span><span>it</span> monde</p>
+<p id="t-none" style="text-transform: none">n6 Unchanged Café</p>
+<p id="d-under" class="red" style="text-decoration: underline">d1 Underline follows the glyph advance.</p>
+<p id="d-over" class="red" style="text-decoration: overline">d2 Overline follows the glyph advance.</p>
+<p id="d-strike" class="red" style="text-decoration: line-through">d3 Line through follows the glyph advance.</p>
+<p id="d-all" class="red" style="text-decoration: underline overline line-through">d4 Three independent decorations.</p>
+<p id="d-origin" class="red" style="text-decoration: underline">d5 Red origin <span class="blue" style="text-decoration: none">blue child</span> red again.</p>
+<p id="d-nested" class="red" style="text-decoration: underline">d6 Red origin <span class="blue" style="text-decoration: overline">blue addition</span> red again.</p>
+<p id="d-blink" style="text-decoration: blink">d7 Static text remains visible.</p>
+<h1 class="page">CSS1 interword justification</h1>
+<p id="j-soft" class="justify"><a href="https://example.org/css1-formatting" style="color: #173c4b; text-decoration: none">j1 Les mots occupent toute la largeur disponible sur les lignes intermédiaires. La dernière reste courte.</a></p>
+<p id="j-break" class="justify">j2 Alpha beta gamma.<br>Finale courte.</p>
+<p id="j-pre" class="justify" style="white-space: pre-wrap">j3 Alpha beta
+  gamma delta.</p>
+<p id="j-nbsp" class="justify">j4 Alpha&nbsp;beta gamma&nbsp;delta epsilon&nbsp;zeta eta&nbsp;theta iota&nbsp;kappa lambda&nbsp;mu fin.</p>
+</body>
+</html>
