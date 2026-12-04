@@ -11,6 +11,12 @@
    `docs/fr/css1.md`, avec leurs tests négatifs. Inspecter
    chaque page rendue ; conserver versions des outils, empreintes PDF et rapports.
    Un contrôle de syntaxe ne constitue pas une certification PDF/UA ou PDF/A.
+   Régénérer aussi `text-formatting`, exécuter ses oracles indépendants
+   Chromium/Firefox et PDF avec leurs contrôles négatifs, puis inspecter les
+   deux pages natives. Vérifier le texte Unicode source séparément des glyphes
+   transformés, couleurs et étendues des décorations d’origine, justification,
+   dernières lignes et rectangles de lien ajustés.
+
 3. Exiger une CI réussie sur PHP 8.3, 8.4 et 8.5 pour le commit candidat exact.
 4. Vérifier l’absence locale et distante du tag. Créer un tag annoté immuable
    sur le commit validé et une release GitHub avec profil, limites et preuves.

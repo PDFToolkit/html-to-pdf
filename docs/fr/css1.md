@@ -1,4 +1,4 @@
-# CSS1 : polices, espacements, flottants et bordures
+# CSS1 : formatage du texte, polices, flottants et bordures
 
 [English](../css1.md) · [Français](css1.md)
 
