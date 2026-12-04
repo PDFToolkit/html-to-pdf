@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PDF\HtmlToPdf\Font;
 
+use PDF\HtmlToPdf\Text\CharacterMapping;
+
 /**
  * Step 4 of CSS1 5.2.1: a character without a glyph in the matching face is taken
  * from the next candidate face.
@@ -44,32 +46,43 @@ final readonly class TextItemizer
     /**
      * @return list<TextSegment> Never empty; the texts concatenate to the input.
      */
-    public function itemize(string $text, FaceChain $chain, bool $smallCaps = false): array
+    public function itemize(string $text, FaceChain $chain, bool $smallCaps = false, ?CharacterMapping $mapping = null): array
     {
+        if ($mapping !== null && $mapping->source !== $text) {
+            throw new \InvalidArgumentException('A visual mapping must describe the itemized source exactly.');
+        }
         if ($text === '' || (!$smallCaps && count($chain->faces) === 1)) {
-            return [new TextSegment($chain->primary(), $text)];
+            return [new TextSegment($chain->primary(), $text, mapping: $mapping)];
         }
         if (preg_match_all('/\X/u', $text, $matches) === false) {
             throw new \InvalidArgumentException('Font fallback requires valid UTF-8 text.');
         }
-        /** @var list<array{FamilyFace,string,bool,bool,bool}> $runs */
+        /** @var list<array{FamilyFace,string,bool,bool,bool,list<string>|null}> $runs */
         $runs = [];
+        $offset = 0;
         foreach ($matches[0] as $cluster) {
-            $points = $this->codePoints($cluster);
-            $choice = $this->choose($chain, $cluster, $points, $smallCaps);
+            $sourcePoints = $this->codePoints($cluster);
+            $clusterMap = $mapping?->slice($offset, count($sourcePoints));
+            $offset += count($sourcePoints);
+            $visual = $clusterMap->drawn ?? $cluster;
+            $choice = $this->choose($chain, $visual, $this->codePoints($visual), $smallCaps);
             if ($choice !== null) {
-                $this->append($runs, $choice[0], $cluster, false, $choice[1], $choice[2]);
+                $this->append($runs, $choice[0], $cluster, false, $choice[1], $choice[2], $clusterMap);
                 continue;
             }
-            // A character absent everywhere stays with the first face, whose shaper reports it.
-            $choices = array_map(fn(int $point): array => $this->choose($chain, mb_chr($point, 'UTF-8'), [$point], $smallCaps) ?? [$chain->primary(), false, false], $points);
+            // Each original character and all glyphs of its expansion stay in one face.
+            $choices = [];
+            foreach ($sourcePoints as $index => $point) {
+                $drawn = $clusterMap?->characters[$index] ?? mb_chr($point, 'UTF-8');
+                $choices[] = $this->choose($chain, $drawn, $this->codePoints($drawn), $smallCaps) ?? [$chain->primary(), false, false];
+            }
             $divided = count(array_unique(array_map(static fn(array $choice): int => spl_object_id($choice[0]), $choices))) > 1;
-            foreach ($points as $index => $point) {
-                $this->append($runs, $choices[$index][0], mb_chr($point, 'UTF-8'), $divided, $choices[$index][1], $choices[$index][2]);
+            foreach ($sourcePoints as $index => $point) {
+                $this->append($runs, $choices[$index][0], mb_chr($point, 'UTF-8'), $divided, $choices[$index][1], $choices[$index][2], $clusterMap?->slice($index, 1));
             }
         }
 
-        return array_map(static fn(array $run): TextSegment => new TextSegment(...$run), $runs);
+        return array_map(static fn(array $run): TextSegment => new TextSegment($run[0], $run[1], $run[2], $run[3], $run[4], $run[5] === null ? null : new CharacterMapping($run[1], $run[5])), $runs);
     }
 
     /**
@@ -118,16 +131,21 @@ final readonly class TextItemizer
         return array_map(static fn(string $character): int => mb_ord($character, 'UTF-8'), mb_str_split($cluster, 1, 'UTF-8'));
     }
 
-    /** @param list<array{FamilyFace,string,bool,bool,bool}> $runs */
-    private function append(array &$runs, FamilyFace $face, string $text, bool $split, bool $capitals, bool $unchanged): void
+    /** @param list<array{FamilyFace,string,bool,bool,bool,list<string>|null}> $runs */
+    private function append(array &$runs, FamilyFace $face, string $text, bool $split, bool $capitals, bool $unchanged, ?CharacterMapping $mapping): void
     {
         $last = array_key_last($runs);
         if ($last !== null && $runs[$last][0] === $face && $runs[$last][3] === $capitals) {
             $runs[$last][1] .= $text;
             $runs[$last][2] = $runs[$last][2] || $split;
             $runs[$last][4] = $runs[$last][4] || $unchanged;
+            if ($mapping !== null) {
+                foreach ($mapping->characters as $character) {
+                    $runs[$last][5][] = $character;
+                }
+            }
         } else {
-            $runs[] = [$face, $text, $split, $capitals, $unchanged];
+            $runs[] = [$face, $text, $split, $capitals, $unchanged, $mapping?->characters];
         }
     }
 }

@@ -7,6 +7,7 @@ namespace PDF\HtmlToPdf\Drawing;
 use PDF\HtmlToPdf\Font\FontFace;
 use PDF\HtmlToPdf\Style\Color;
 use PDF\HtmlToPdf\Style\TextSpacing;
+use PDF\HtmlToPdf\Text\CharacterMapping;
 
 /**
  * x and baseline y are in points from the page's top-left.
@@ -16,7 +17,7 @@ use PDF\HtmlToPdf\Style\TextSpacing;
  */
 final readonly class Text implements Command
 {
-    public function __construct(public FontFace $font, public string $text, public float $size, public float $x, public float $y, public Color $color, public ?string $semanticId, public ?string $uri = null, public TextSpacing $spacing = new TextSpacing(), public bool $capitals = false) {}
+    public function __construct(public FontFace $font, public string $text, public float $size, public float $x, public float $y, public Color $color, public ?string $semanticId, public ?string $uri = null, public TextSpacing $spacing = new TextSpacing(), public bool $capitals = false, public ?CharacterMapping $mapping = null) {}
 
     /** Complete copy at another position: every shaping input travels with the command. */
     public function at(float $x, float $y): self

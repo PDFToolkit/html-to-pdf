@@ -60,6 +60,6 @@ final class InlineBlockSplitter
     /** @param list<Node> $children */
     private function fragment(Node $node, array $children): Node
     {
-        return new Node($node->id . ':inline-fragment-' . ++$this->sequence, $node->tag, $node->attributes, $children, style: $node->style);
+        return new Node(...array_replace(get_object_vars($node), ['id' => $node->id . ':inline-fragment-' . ++$this->sequence, 'children' => $children]));
     }
 }

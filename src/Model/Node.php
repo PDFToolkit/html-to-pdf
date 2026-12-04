@@ -12,7 +12,7 @@ final readonly class Node
      * @param array<string,string> $attributes
      * @param list<Node> $children
      */
-    public function __construct(public string $id, public string $tag, public array $attributes = [], public array $children = [], public string $text = '', public ComputedStyle $style = new ComputedStyle()) {}
+    public function __construct(public string $id, public string $tag, public array $attributes = [], public array $children = [], public string $text = '', public ComputedStyle $style = new ComputedStyle(), public string $language = 'en') {}
     public function attribute(string $name): ?string
     {
         return $this->attributes[$name] ?? null;

@@ -9,6 +9,7 @@ use PDF\Fonts\OpenType\GlyphText;
 use PDF\Fonts\OpenType\ShapedText;
 use PDF\Fonts\TrueType\UnicodeText;
 use PDF\HtmlToPdf\Style\TextSpacing;
+use PDF\HtmlToPdf\Text\CharacterMapping;
 use PDF\Syntax\Object\StringObject\HexadecimalString;
 use PDFToolkit\OpenType\Cmap\UnicodeCharacterMap;
 use PDFToolkit\OpenType\Cmap\UnicodeCmapReader;
@@ -68,16 +69,21 @@ final readonly class PreparedLayout
      * Every glyph keeps the position of its source character, so spacing, extraction text and
      * the PDF Unicode map still describe the text as written.
      */
-    public function create(UnicodeText $text, TextSpacing $spacing = new TextSpacing(), float $fontUnitsPerPoint = 1, bool $capitals = false): ShapedText
+    public function create(UnicodeText $text, TextSpacing $spacing = new TextSpacing(), float $fontUnitsPerPoint = 1, bool $capitals = false, ?CharacterMapping $mapping = null): ShapedText
     {
+        if ($mapping !== null && $mapping->source !== $text->utf8) {
+            throw new \InvalidArgumentException('A visual mapping must describe the shaped source exactly.');
+        }
         if (count($text->codePoints) > $this->limits->maxOutputGlyphs) {
             throw new \InvalidArgumentException('Layout inputs exceed the explicit glyph budget.');
         }
         $glyphs = [];
         $origins = [];
-        $mapping = new SmallCapitals();
+        $capMapping = new SmallCapitals();
         foreach ($text->codePoints as $index => $point) {
-            foreach ($capitals ? $mapping->uppercase($point) : [$point] as $drawn) {
+            $visual = $mapping === null ? [$point] : array_map(static fn(string $character): int => mb_ord($character, 'UTF-8'), mb_str_split($mapping->characters[$index], 1, 'UTF-8'));
+            $drawnPoints = $capitals ? array_merge(...array_map($capMapping->uppercase(...), $visual)) : $visual;
+            foreach ($drawnPoints as $drawn) {
                 $glyph = $this->map->glyphFor(new CodePoint($drawn));
                 if ($glyph->value === 0) {
                     throw new \InvalidArgumentException(sprintf('No glyph for U+%04X.', $drawn));

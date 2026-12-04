@@ -67,17 +67,17 @@ final class HtmlCompiler
         $computer = new StyleComputer($diagnostics);
         $htmlStyle = $computer->compute('html', $this->rules($html, $cascade), new StyleState());
         $sequence = 0;
-        $root = $this->node($body, $htmlStyle, $htmlStyle->style->fontSize, $cascade, $computer, $diagnostics, $options, $sequence, $htmlStyle->style->display === 'none', $source->baseUri);
+        $root = $this->node($body, $htmlStyle, $htmlStyle->style->fontSize, $cascade, $computer, $diagnostics, $options, $sequence, $htmlStyle->style->display === 'none', $source->baseUri, trim($html->getAttribute('lang')) ?: 'en');
         if ($root === null) {
             throw new ConversionException('HTML has no body.');
         }
         if ($htmlStyle->style->display === 'none') {
-            $root = new Node($root->id, $root->tag, $root->attributes, $root->children, style: new ComputedStyle(...array_replace(get_object_vars($root->style), ['display' => 'none'])));
+            $root = new Node($root->id, $root->tag, $root->attributes, $root->children, style: new ComputedStyle(...array_replace(get_object_vars($root->style), ['display' => 'none'])), language: $root->language);
         }
         $canvas = $htmlStyle->style->display === 'none' ? null : $htmlStyle->style->background;
         if ($htmlStyle->style->display !== 'none' && $canvas === null && $root->style->background !== null) {
             $canvas = $root->style->background;
-            $root = new Node($root->id, $root->tag, $root->attributes, $root->children, style: new ComputedStyle(...array_replace(get_object_vars($root->style), ['background' => null])));
+            $root = new Node($root->id, $root->tag, $root->attributes, $root->children, style: new ComputedStyle(...array_replace(get_object_vars($root->style), ['background' => null])), language: $root->language);
         }
         $titleElement = $document->getElementsByTagName('title')->item(0);
         $title = $titleElement === null ? '' : trim($titleElement->textContent);
@@ -159,14 +159,15 @@ final class HtmlCompiler
         return in_array($tag, ['html', 'head', 'body', 'dl', 'dt', 'dd', 'form', 'input', 'title', 'meta', 'style', 'link', 'div', 'section', 'article', 'aside', 'header', 'footer', 'main', 'nav', 'address', 'p', 'span', 'strong', 'b', 'em', 'i', 'u', 'code', 'samp', 'kbd', 'pre', 'blockquote', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'caption', 'img', 'a'], true);
     }
 
-    private function node(\DOMNode $dom, StyleState $parent, float $rootSize, Cascade $cascade, StyleComputer $computer, Diagnostics $diagnostics, ConversionOptions $options, int &$sequence, bool $hidden = false, ?string $baseUri = null): ?Node
+    private function node(\DOMNode $dom, StyleState $parent, float $rootSize, Cascade $cascade, StyleComputer $computer, Diagnostics $diagnostics, ConversionOptions $options, int &$sequence, bool $hidden = false, ?string $baseUri = null, string $language = 'en'): ?Node
     {
         if ($dom instanceof \DOMText) {
-            return new Node('node-' . ++$sequence, '#text', text: $dom->textContent, style: $parent->style);
+            return new Node('node-' . ++$sequence, '#text', text: $dom->textContent, style: $parent->style, language: $language);
         }
         if (!$dom instanceof \DOMElement) {
             return null;
         }
+        $language = $dom->hasAttribute('lang') ? trim($dom->getAttribute('lang')) : $language;
         $tag = strtolower($dom->tagName);
         if (in_array($tag, ['head', 'title', 'meta', 'style', 'link', 'script', 'template', 'iframe', 'object', 'embed', 'canvas', 'svg', 'math', 'textarea', 'select', 'button', 'audio', 'video'], true)) {
             return null;
@@ -225,12 +226,12 @@ final class HtmlCompiler
         }
         $children = [];
         foreach ($dom->childNodes as $child) {
-            $node = $this->node($child, $style, $rootSize, $cascade, $computer, $diagnostics, $options, $sequence, $hidden, $baseUri);
+            $node = $this->node($child, $style, $rootSize, $cascade, $computer, $diagnostics, $options, $sequence, $hidden, $baseUri, $language);
             if ($node !== null) {
                 $children[] = $node;
             }
         }
-        return new Node($id, $tag, $attributes, $children, style: $style->style);
+        return new Node($id, $tag, $attributes, $children, style: $style->style, language: $language);
     }
 
     /** @return array<string,string> */
