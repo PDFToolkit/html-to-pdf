@@ -2,6 +2,15 @@
 
 [English](../architecture.md) · [Français](architecture.md)
 
+Les objets métier de production utilisent la composition : les collaborateurs
+sont fournis explicitement et les interfaces décrivent les contrats remplaçables.
+L’héritage de classes et les traits ne servent pas à partager le comportement
+métier. Quatre contrats d’intégration existants sont autorisés explicitement par
+`tests/Architecture/CompositionTest.php` : les trois classes d’exception et
+l’adaptateur du parseur HTML externe. Les fixtures PHPUnit peuvent employer
+l’héritage du framework de test. Cette règle concerne ce module ; elle ne signifie
+pas que tous les autres dépôts PDFToolkit la respectent déjà.
+
 `Converter` crée une chaîne de traitement neuve pour chaque document. Le résultat
 immuable contient les octets, le nombre de pages et les diagnostics, sans DOM ni
 ressource ouverte. Les accès aux fichiers et au réseau appartiennent à l’appelant.

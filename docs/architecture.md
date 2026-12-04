@@ -2,6 +2,14 @@
 
 [English](architecture.md) · [Français](fr/architecture.md)
 
+Production business objects use composition: collaborators are passed explicitly,
+and interfaces describe replaceable contracts. Class inheritance and traits are
+not used to share business behavior. Four existing integration contracts are
+allowlisted by `tests/Architecture/CompositionTest.php`: the three exception
+classes and the adapter to the external HTML parser. PHPUnit test fixtures may
+use the test framework's inheritance. This is a rule for this module; it does
+not imply that every other PDFToolkit repository already follows it.
+
 `Converter` creates a fresh pipeline for each document. The conversion result is
 an immutable value containing bytes, page count and diagnostics. It holds no DOM
 or open resource. File/network access remains the caller's responsibility.
