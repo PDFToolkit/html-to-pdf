@@ -23,7 +23,7 @@ final class SpecifiedCascadeTest extends TestCase
         yield 'mixed RGB units' => ['color:red;color:rgb(10%,0,0)', 'color', 'red'];
         yield 'fractional integer RGB' => ['color:red;color:rgb(0.5,0,0)', 'color', 'red'];
         yield 'malformed length token' => ['width:5pt;width:1..2pt', 'width', '5pt'];
-        yield 'unsupported value' => ['text-align:right;text-align:justify', 'text-align', 'right'];
+        yield 'unsupported value' => ['text-align:right;text-align:distributed', 'text-align', 'right'];
         yield 'invalid important value' => ['color:red;color:bogus!important', 'color', 'red'];
     }
 

@@ -347,7 +347,7 @@ final class FlowBuilder
             $pieces = [...$pieces, ...$this->collect($node, $semantic, $width, $uri)];
         }
 
-        return $this->inline->format($pieces, $x, $width, $style, 'paragraph-' . ++$this->paragraph, $floats === null ? null : new LineExclusions($floats, $x, $width), $top, $firstLine, $indentBasis);
+        return $this->inline->format((new InlineTransformation())->apply($pieces), $x, $width, $style, 'paragraph-' . ++$this->paragraph, $floats === null ? null : new LineExclusions($floats, $x, $width), $top, $firstLine, $indentBasis);
     }
 
     /**
@@ -359,7 +359,7 @@ final class FlowBuilder
             return [];
         }
         if ($node->isText()) {
-            return $node->text === '' ? [] : [new InlinePiece($node->text, $node->style, $this->semantics->add('Span', $parent), $uri)];
+            return $node->text === '' ? [] : [new InlinePiece($node->text, $node->style, $this->semantics->add('Span', $parent), $uri, language: $node->language)];
         }
         $semantic = $node->tag === 'img' && $node->attribute('alt') === '' ? $parent : $this->semantics->forNode($node, $parent);
         if ($node->tag === 'br') {
@@ -529,7 +529,7 @@ final class FlowBuilder
                 $padding = $cell->style->padding;
                 $border = $cell->style->borderEdges()->widths();
                 $styleValues['padding'] = new Edges($padding->top + $border->top, $padding->right + $border->right, $padding->bottom + $border->bottom, $padding->left + $border->left);
-                $cellCopy = new Node($cell->id, $cell->tag, $cell->attributes, $cell->children, $cell->text, new ComputedStyle(...$styleValues));
+                $cellCopy = new Node(...array_replace(get_object_vars($cell), ['style' => new ComputedStyle(...$styleValues)]));
                 $cellFlow = $this->build($cellCopy, $cellX, $widths[$index], $rowSemantic, uri: $uri);
                 foreach ($cellFlow as $item) {
                     if ($item->breakBefore || $item->breakAfter || $item->table !== null) {

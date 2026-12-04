@@ -110,6 +110,7 @@ final class Css1RegistryTest extends CompilerTestCase
             'background' => self::assertEquals(new Color(1, 1, 1), $style->background),
             'text-decoration' => self::assertTrue($style->underline),
             'vertical-align' => self::assertSame('top', $style->verticalAlign),
+            'text-transform' => self::assertSame('uppercase', $style->textTransform->value),
             'text-align' => self::assertSame('center', $style->textAlign),
             'letter-spacing' => self::assertSame(1.0, $style->textSpacing->letterSpacing),
             'word-spacing' => self::assertSame(2.0, $style->textSpacing->wordSpacing),

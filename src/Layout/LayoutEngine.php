@@ -35,7 +35,7 @@ final readonly class LayoutEngine
             $hasFloats = $hasFloats || (!$hidden && !$node->isText() && $s->float !== 'none');
             if (!in_array($s->display, ['none', 'block', 'inline', 'list-item', 'table', 'table-row', 'table-cell', 'table-header-group', 'table-row-group', 'table-footer-group', 'table-caption'], true)
                 || !in_array($s->whiteSpace, ['normal', 'nowrap', 'pre', 'pre-wrap'], true)
-                || !in_array($s->textAlign, ['left', 'center', 'right'], true)
+                || !in_array($s->textAlign, ['left', 'center', 'right', 'justify'], true)
                 || !in_array($s->listStyleType, ['none', 'disc', 'circle', 'square', 'decimal'], true)
                 || !in_array($s->verticalAlign, ['top', 'middle', 'bottom'], true)
                 || !in_array($s->breakBefore, ['auto', 'page', 'always'], true)

@@ -32,6 +32,9 @@ final readonly class SpecifiedDeclarationValidator
             return;
         }
         switch ($property) {
+            case 'text-decoration':
+                (new TextDecorations())->parse($value);
+                return;
             case 'letter-spacing':
             case 'word-spacing':
                 (new TextValues())->spacing($value, 1, 1);
@@ -89,9 +92,9 @@ final readonly class SpecifiedDeclarationValidator
             'clear' => ['none', 'left', 'right', 'both'],
             'display' => ['none', 'block', 'inline', 'list-item', 'table', 'table-row-group', 'table-header-group', 'table-footer-group', 'table-row', 'table-cell', 'table-caption'],
             'font-style' => ['normal', 'italic', 'oblique'],
-            'text-align' => ['left', 'center', 'right'],
+            'text-transform' => ['none', 'capitalize', 'uppercase', 'lowercase'],
+            'text-align' => ['left', 'center', 'right', 'justify'],
             'white-space' => ['normal', 'nowrap', 'pre', 'pre-wrap'],
-            'text-decoration' => ['none', 'underline'],
             'break-before', 'break-after' => ['auto', 'page', 'always'],
             'break-inside' => ['auto', 'avoid', 'avoid-page'],
             'list-style-type' => ['disc', 'circle', 'square', 'decimal', 'none'],

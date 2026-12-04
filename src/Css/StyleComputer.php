@@ -13,7 +13,10 @@ use PDF\HtmlToPdf\Style\Length;
 use PDF\HtmlToPdf\Style\FontFamilyList;
 use PDF\HtmlToPdf\Style\FontSlant;
 use PDF\HtmlToPdf\Style\TextIndent;
+use PDF\HtmlToPdf\Style\TextDecoration;
+use PDF\HtmlToPdf\Style\TextDecorationLayer;
 use PDF\HtmlToPdf\Style\TextSpacing;
+use PDF\HtmlToPdf\Style\TextTransform;
 
 final readonly class StyleComputer
 {
@@ -32,7 +35,7 @@ final readonly class StyleComputer
         $author = $this->expandLegacyBorders($author);
         $initial = array_replace($this->serialize(new ComputedStyle()), $this->borderComputer->defaults());
         $inherited = $this->serialize($parent->style);
-        $inheritedNames = ['font-family', 'font-variant', 'font-size', 'line-height', 'font-weight', 'font-style', 'color', 'text-align', 'word-spacing', 'letter-spacing', 'text-indent', 'white-space', 'orphans', 'widows', 'list-style-type'];
+        $inheritedNames = ['font-family', 'font-variant', 'font-size', 'line-height', 'font-weight', 'font-style', 'color', 'text-align', 'word-spacing', 'letter-spacing', 'text-indent', 'text-transform', 'white-space', 'orphans', 'widows', 'list-style-type'];
         $css = array_replace($initial, array_intersect_key($inherited, array_flip($inheritedNames)), $this->defaults($tag));
         foreach ($author as $property => $value) {
             $keyword = strtolower(trim($value));
@@ -86,16 +89,24 @@ final readonly class StyleComputer
         $fontWeight = $this->inheritedTextValue('font-weight', $declared, fn(string $value): int => (new FontWeights())->resolve($value, $parent->style->fontWeight), $parent->style->fontWeight, (new ComputedStyle())->fontWeight);
         $slant = $this->inheritedTextValue('font-style', $declared, fn(string $value): FontSlant => FontSlant::from($this->values->keyword($value, ['normal', 'italic', 'oblique'])), $parent->style->fontSlant(), FontSlant::Normal);
         $italic = $slant === FontSlant::Italic;
-        $align = $this->value('text-align', fn(): string => $this->values->keyword($css['text-align'], ['left', 'center', 'right']), $parent->style->textAlign);
+        $align = $this->value('text-align', fn(): string => $this->values->keyword($css['text-align'], ['left', 'center', 'right', 'justify']), $parent->style->textAlign);
         $textValues = new TextValues();
         $textSpacing = new TextSpacing(
             $this->inheritedTextValue('letter-spacing', $author, fn(string $value): ?float => $textValues->spacing($value, $fontSize, $rootSize), $parent->style->textSpacing->letterSpacing, null),
             $this->inheritedTextValue('word-spacing', $author, fn(string $value): ?float => $textValues->spacing($value, $fontSize, $rootSize), $parent->style->textSpacing->wordSpacing, null),
         );
         $textIndent = $this->inheritedTextValue('text-indent', $author, fn(string $value): TextIndent => $textValues->indent($value, $fontSize, $rootSize), $parent->style->textIndent, new TextIndent());
+        $textTransform = $this->inheritedTextValue('text-transform', $author, fn(string $value): TextTransform => TextTransform::from($this->values->keyword($value, ['none', 'capitalize', 'uppercase', 'lowercase'])), $parent->style->textTransform, TextTransform::None);
         $whiteSpace = $this->value('white-space', fn(): string => $this->values->keyword($css['white-space'], ['normal', 'nowrap', 'pre', 'pre-wrap']), $parent->style->whiteSpace);
-        $localUnderline = $this->value('text-decoration', fn(): bool => $this->values->keyword($css['text-decoration'], ['none', 'underline']) === 'underline', false);
-        $underline = $parent->style->underline || $localUnderline;
+        $decoration = $this->value('text-decoration', fn(): TextDecoration => (new TextDecorations())->parse($css['text-decoration']), new TextDecoration());
+        $decorationLayers = $float === 'none' ? $parent->style->decorationLayers() : [];
+        if ($decoration->visible()) {
+            $decorationLayers[] = new TextDecorationLayer($decoration, $color, $fontSize);
+        }
+        $underline = false;
+        foreach ($decorationLayers as $layer) {
+            $underline = $underline || $layer->decoration->underline;
+        }
         $margin = $this->edges('margin', $css, $fontSize, $rootSize);
         $padding = $this->edges('padding', $css, $fontSize, $rootSize);
         $borders = $this->value('border', fn(): Borders => $this->borderComputer->compute($css, $fontSize, $rootSize, $color), new Borders());
@@ -116,7 +127,7 @@ final readonly class StyleComputer
             $vertical = 'top';
         }
         $tableLayout = $this->value('table-layout', fn(): string => $this->values->keyword($css['table-layout'], ['auto', 'fixed']), 'auto');
-        return new StyleState(new ComputedStyle($display, $fontSize, $lineHeight, $fontWeight, $italic, $color, $background, $align, $whiteSpace, $underline, $margin, $padding, $borderWidth, $borderColor, $width, $height, $before, $after, $avoid, $orphans, $widows, $listStyle, $vertical, $tableLayout, $borders, $float, $clear, $fontFamily, $textSpacing, $textIndent, $slant, $smallCaps), $lineFactor);
+        return new StyleState(new ComputedStyle($display, $fontSize, $lineHeight, $fontWeight, $italic, $color, $background, $align, $whiteSpace, $underline, $margin, $padding, $borderWidth, $borderColor, $width, $height, $before, $after, $avoid, $orphans, $widows, $listStyle, $vertical, $tableLayout, $borders, $float, $clear, $fontFamily, $textSpacing, $textIndent, $slant, $smallCaps, $textTransform, $decoration, $decorationLayers), $lineFactor);
     }
 
     /** Preserve the uniform border input accepted by the 0.1 computed-style API.
@@ -278,7 +289,7 @@ final readonly class StyleComputer
         $color = (new ColorFormatter())->format(...);
         $textValues = new TextValues();
         $dimension = static fn(?Length $length): string => $length === null ? 'auto' : $length->value . ($length->percentage ? '%' : 'pt');
-        $values = ['font-family' => $s->fontFamily->css(), 'font-variant' => $s->smallCaps ? 'small-caps' : 'normal', 'float' => $s->float, 'clear' => $s->clear, 'display' => $s->display, 'font-size' => $s->fontSize . 'pt', 'line-height' => $s->lineHeight . 'pt', 'font-weight' => (string) $s->fontWeight, 'font-style' => $s->fontSlant()->value, 'color' => $color($s->color), 'background-color' => $s->background === null ? 'transparent' : $color($s->background), 'text-align' => $s->textAlign, 'letter-spacing' => $textValues->serializeSpacing($s->textSpacing->letterSpacing), 'word-spacing' => $textValues->serializeSpacing($s->textSpacing->wordSpacing), 'text-indent' => $textValues->serializeIndent($s->textIndent), 'white-space' => $s->whiteSpace, 'text-decoration' => $s->underline ? 'underline' : 'none', 'width' => $dimension($s->width), 'height' => $dimension($s->height), 'break-before' => $s->breakBefore, 'break-after' => $s->breakAfter, 'break-inside' => $s->breakInsideAvoid ? 'avoid' : 'auto', 'orphans' => (string) $s->orphans, 'widows' => (string) $s->widows, 'list-style-type' => $s->listStyleType, 'vertical-align' => $s->verticalAlign, 'table-layout' => $s->tableLayout];
+        $values = ['font-family' => $s->fontFamily->css(), 'font-variant' => $s->smallCaps ? 'small-caps' : 'normal', 'float' => $s->float, 'clear' => $s->clear, 'display' => $s->display, 'font-size' => $s->fontSize . 'pt', 'line-height' => $s->lineHeight . 'pt', 'font-weight' => (string) $s->fontWeight, 'font-style' => $s->fontSlant()->value, 'color' => $color($s->color), 'background-color' => $s->background === null ? 'transparent' : $color($s->background), 'text-align' => $s->textAlign, 'letter-spacing' => $textValues->serializeSpacing($s->textSpacing->letterSpacing), 'word-spacing' => $textValues->serializeSpacing($s->textSpacing->wordSpacing), 'text-indent' => $textValues->serializeIndent($s->textIndent), 'text-transform' => $s->textTransform->value, 'white-space' => $s->whiteSpace, 'text-decoration' => $s->textDecoration->css(), 'width' => $dimension($s->width), 'height' => $dimension($s->height), 'break-before' => $s->breakBefore, 'break-after' => $s->breakAfter, 'break-inside' => $s->breakInsideAvoid ? 'avoid' : 'auto', 'orphans' => (string) $s->orphans, 'widows' => (string) $s->widows, 'list-style-type' => $s->listStyleType, 'vertical-align' => $s->verticalAlign, 'table-layout' => $s->tableLayout];
         foreach (['margin', 'padding'] as $name) {
             foreach (['top', 'right', 'bottom', 'left'] as $side) {
                 $values[$name . '-' . $side] = $s->$name->$side . 'pt';

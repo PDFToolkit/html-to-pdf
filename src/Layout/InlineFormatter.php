@@ -22,6 +22,7 @@ use PDF\HtmlToPdf\Font\TextSegment;
 use PDF\HtmlToPdf\Style\ComputedStyle;
 use PDF\HtmlToPdf\Style\FontSlant;
 use PDF\HtmlToPdf\Style\TextSpacing;
+use PDF\HtmlToPdf\Text\CharacterMapping;
 
 /** Horizontal inline flow, measured with exactly the font shaper used by serialization. */
 final class InlineFormatter
@@ -59,11 +60,11 @@ final class InlineFormatter
     }
 
     /** Advance of one styled text, summed over the faces font matching assigns to its characters. */
-    public function advance(string $text, ComputedStyle $style): float
+    public function advance(string $text, ComputedStyle $style, ?CharacterMapping $mapping = null): float
     {
         $width = 0.0;
-        foreach ($this->segments($text, $style) as $segment) {
-            $width += $this->measure($segment->face->face, $segment->text, $this->size($segment, $style), $style->textSpacing, $segment->capitals);
+        foreach ($this->segments($text, $style, $mapping) as $segment) {
+            $width += $this->measure($segment->face->face, $segment->text, $this->size($segment, $style), $style->textSpacing, $segment->capitals, $segment->mapping);
         }
 
         return $width;
@@ -74,14 +75,15 @@ final class InlineFormatter
      *
      * @return array{list<Text>, float} The commands and their total advance.
      */
-    public function texts(string $text, ComputedStyle $style, float $x, float $baseline, ?string $semanticId, ?string $uri = null): array
+    public function texts(string $text, ComputedStyle $style, float $x, float $baseline, ?string $semanticId, ?string $uri = null, ?TextSpacing $spacing = null, ?CharacterMapping $mapping = null): array
     {
         $commands = [];
         $start = $x;
-        foreach ($this->segments($text, $style) as $segment) {
+        $spacing ??= $style->textSpacing;
+        foreach ($this->segments($text, $style, $mapping) as $segment) {
             $size = $this->size($segment, $style);
-            $commands[] = new Text($segment->face->face, $segment->text, $size, $x, $baseline, $style->color, $semanticId, $uri, $style->textSpacing, $segment->capitals);
-            $x += $this->measure($segment->face->face, $segment->text, $size, $style->textSpacing, $segment->capitals);
+            $commands[] = new Text($segment->face->face, $segment->text, $size, $x, $baseline, $style->color, $semanticId, $uri, $spacing, $segment->capitals, $segment->mapping);
+            $x += $this->measure($segment->face->face, $segment->text, $size, $spacing, $segment->capitals, $segment->mapping);
         }
 
         return [$commands, $x - $start];
@@ -99,24 +101,24 @@ final class InlineFormatter
      *
      * @return list<TextSegment>
      */
-    private function segments(string $text, ComputedStyle $style): array
+    private function segments(string $text, ComputedStyle $style, ?CharacterMapping $mapping = null): array
     {
         $chain = $this->chain($style);
         $primary = $chain->primary();
         if (count($chain->faces) === 1 && !$style->smallCaps) {
-            return [new TextSegment($primary, $text)];
+            return [new TextSegment($primary, $text, mapping: $mapping)];
         }
-        $key = spl_object_id($chain) . ':' . $text;
+        $key = spl_object_id($chain) . ':' . ($mapping->key ?? '') . ':' . $text;
         $segments = $this->itemizations[$key] ?? null;
         if ($segments === null) {
-            if (!$style->smallCaps && $this->itemizer->drawsAsWritten($primary, $text)) {
-                return [new TextSegment($primary, $text)];
+            if (!$style->smallCaps && $this->itemizer->drawsAsWritten($primary, $mapping->drawn ?? $text)) {
+                return [new TextSegment($primary, $text, mapping: $mapping)];
             }
             $this->measuredBytes += strlen($text);
             if ($this->measuredBytes > $this->options->limits->maxTextCharacters * 256) {
                 throw new LimitExceeded('Cumulative text shaping work budget exhausted.');
             }
-            $segments = $this->itemizer->itemize($text, $chain, $style->smallCaps);
+            $segments = $this->itemizer->itemize($text, $chain, $style->smallCaps, $mapping);
             $entryBytes = strlen($key) + 64 * count($segments);
             if (count($this->itemizations) < $this->options->limits->maxCommands
                 && $this->cachedBytes + $entryBytes <= min(4_194_304, $this->options->limits->maxTextCharacters * 16)) {
@@ -182,7 +184,7 @@ final class InlineFormatter
                     if ($line === [] || in_array($style->whiteSpace, ['pre', 'nowrap'], true)) {
                         throw new UnsupportedFeature('An inline image exceeds the available line width. Supply smaller explicit dimensions.');
                     }
-                    $lines[] = $this->emit($line, $x, $width, $style, $exclusions, $top, $cursor, $indent, $lineOffset);
+                    $lines[] = $this->emit($line, $x, $width, $style, $exclusions, $top, $cursor, $indent, $lineOffset, true);
                     $candidate = [$piece];
                 }
                 if (($piece->radio->width ?? $piece->imageWidth) > $this->available($candidate, true, $x, $width, $style, $exclusions, $top + $cursor + $lineOffset, $indent)->width + 0.001) {
@@ -203,7 +205,10 @@ final class InlineFormatter
             if ($tokens === false) {
                 throw new \InvalidArgumentException('Inline text must be valid UTF-8.');
             }
+            $sourceOffset = 0;
             foreach ($tokens as $token) {
+                $partOffset = $sourceOffset;
+                $sourceOffset += mb_strlen($token, 'UTF-8');
                 $isSpace = preg_match('/^[\x20\t\r\n\f]+$/D', $token) === 1;
                 if ($isSpace && !$preserve) {
                     $pendingSpace ??= new InlinePiece(' ', $piece->style, $piece->semanticId, $piece->uri);
@@ -211,6 +216,9 @@ final class InlineFormatter
                 }
                 $parts = $preserve && $isSpace ? preg_split($piece->style->whiteSpace === 'pre-wrap' ? '/(\r\n|\r|\n|\f|\t| )/' : '/(\r\n|\r|\n|\f|\t)/', $token, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) : [$token];
                 foreach ($parts ?: [] as $part) {
+                    $partLength = mb_strlen($part, 'UTF-8');
+                    $mapping = $piece->mapping?->slice($partOffset, $partLength);
+                    $partOffset += $partLength;
                     if ($preserve && in_array($part, ["\r\n", "\r", "\n", "\f"], true)) {
                         $lines[] = $this->emit($line, $x, $width, $style, $exclusions, $top, $cursor, $indent, $lineOffset);
                         $line = [];
@@ -227,8 +235,9 @@ final class InlineFormatter
                         $space = $this->advance(' ', $piece->style);
                         $column = (int) floor($this->width($line) / max($space, 0.0001));
                         $part = str_repeat(' ', 8 - $column % 8);
+                        $mapping = null;
                     }
-                    $next = new InlinePiece($part, $piece->style, $piece->semanticId, $piece->uri);
+                    $next = new InlinePiece($part, $piece->style, $piece->semanticId, $piece->uri, mapping: $mapping);
                     if ($pendingSpace !== null || ($preserve && $isSpace) || $preservedSpace) {
                         $breakLine = $line;
                         $word = [$next];
@@ -245,7 +254,7 @@ final class InlineFormatter
                         if ($breakLine === [] || in_array($piece->style->whiteSpace, ['pre', 'nowrap'], true)) {
                             throw new UnsupportedFeature('An unbreakable text run exceeds the content width; automatic word splitting is outside this layout profile.');
                         }
-                        $lines[] = $this->emit($breakLine, $x, $width, $style, $exclusions, $top, $cursor, $indent, $lineOffset);
+                        $lines[] = $this->emit($breakLine, $x, $width, $style, $exclusions, $top, $cursor, $indent, $lineOffset, true);
                         $candidate = $word;
                         $breakLine = [];
                         if ($this->width($candidate) > $this->available($candidate, true, $x, $width, $style, $exclusions, $top + $cursor + $lineOffset, $indent)->width + 0.001) {
@@ -346,7 +355,8 @@ final class InlineFormatter
     {
         $last = $pieces === [] ? null : $pieces[array_key_last($pieces)];
         if ($last !== null && $last->image === null && $last->radio === null && $piece->image === null && $piece->radio === null && $last->style == $piece->style && $last->semanticId === $piece->semanticId && $last->uri === $piece->uri) {
-            $pieces[array_key_last($pieces)] = new InlinePiece($last->text . $piece->text, $piece->style, $piece->semanticId, $piece->uri);
+            $mapping = $last->mapping === null && $piece->mapping === null ? null : ($last->mapping ?? new CharacterMapping($last->text))->append($piece->mapping ?? new CharacterMapping($piece->text));
+            $pieces[array_key_last($pieces)] = new InlinePiece($last->text . $piece->text, $piece->style, $piece->semanticId, $piece->uri, mapping: $mapping);
         } else {
             if ($last !== null && $last->image === null && $last->radio === null && $piece->image === null && $piece->radio === null
                 && (($last->style->textSpacing->letterSpacing ?? 0.0) !== 0.0 || ($piece->style->textSpacing->letterSpacing ?? 0.0) !== 0.0)
@@ -365,24 +375,24 @@ final class InlineFormatter
     {
         $width = 0.0;
         foreach ($pieces as $piece) {
-            $width += $piece->radio->width ?? ($piece->image !== null ? $piece->imageWidth : $this->advance($piece->text, $piece->style));
+            $width += $piece->radio->width ?? ($piece->image !== null ? $piece->imageWidth : $this->advance($piece->text, $piece->style, $piece->mapping));
         }
 
         return $width;
     }
 
-    private function measure(FontFace $font, string $text, float $size, TextSpacing $spacing, bool $capitals = false): float
+    private function measure(FontFace $font, string $text, float $size, TextSpacing $spacing, bool $capitals = false, ?CharacterMapping $mapping = null): float
     {
         $this->measuredBytes += strlen($text);
         if ($this->measuredBytes > $this->options->limits->maxTextCharacters * 256) {
             throw new LimitExceeded('Cumulative text shaping work budget exhausted.');
         }
 
-        $key = spl_object_id($font) . ':' . $size . ':' . $spacing->cacheKey() . ':' . ($capitals ? 'C' : 'T') . ':' . $text;
+        $key = spl_object_id($font) . ':' . $size . ':' . $spacing->cacheKey() . ':' . ($capitals ? 'C' : 'T') . ':' . ($mapping->key ?? '') . ':' . $text;
         if (isset($this->measurements[$key])) {
             return $this->measurements[$key];
         }
-        $width = $font->measure($text, $size, $spacing, $capitals);
+        $width = $font->measure($text, $size, $spacing, $capitals, $mapping);
         $entryBytes = strlen($key) + 64;
         if (count($this->measurements) < $this->options->limits->maxCommands
             && $this->cachedBytes + $entryBytes <= min(4_194_304, $this->options->limits->maxTextCharacters * 16)) {
@@ -394,13 +404,16 @@ final class InlineFormatter
     }
 
     /** @param list<InlinePiece> $pieces */
-    private function line(array $pieces, float $x, float $width, ComputedStyle $style): FlowItem
+    private function line(array $pieces, float $x, float $width, ComputedStyle $style, bool $softWrap): FlowItem
     {
         if (++$this->lineCount > $this->options->limits->maxCommands) {
             throw new LimitExceeded('Inline line budget exhausted.');
         }
         [$height, $baseline] = $this->metrics($pieces, $style);
         $used = $this->width($pieces);
+        $justification = new LineJustification();
+        $expansion = $justification->expansion($pieces, $used, $width, $style, $softWrap);
+        $decorations = new TextDecorationPainter();
         $x += match ($style->textAlign) {
             'center' => ($width - $used) / 2,
             'right' => $width - $used,
@@ -419,14 +432,12 @@ final class InlineFormatter
                 $x += $piece->imageWidth;
                 continue;
             }
-            [$texts, $runWidth] = $this->texts($piece->text, $piece->style, $x, $baseline, $piece->semanticId ?? throw new \LogicException('Text needs structure.'), $piece->uri);
+            [$texts, $runWidth] = $this->texts($piece->text, $piece->style, $x, $baseline, $piece->semanticId ?? throw new \LogicException('Text needs structure.'), $piece->uri, $justification->spacing($piece->style, $expansion), $piece->mapping);
             if ($piece->style->background !== null) {
                 $commands[] = new Rectangle($x, 0, $runWidth, $height, $piece->style->background);
             }
             array_push($commands, ...$texts);
-            if ($piece->style->underline && $runWidth > 0) {
-                $commands[] = new Rectangle($x, min($height - 0.5, $baseline + $piece->style->fontSize * 0.1), $runWidth, max(0.5, $piece->style->fontSize / 16), $piece->style->color);
-            }
+            array_push($commands, ...$decorations->paint($piece->style->decorationLayers(), $x, $baseline, $runWidth));
             $x += $runWidth;
         }
 
@@ -473,10 +484,10 @@ final class InlineFormatter
     }
 
     /** @param list<InlinePiece> $pieces */
-    private function emit(array $pieces, float $x, float $width, ComputedStyle $style, ?LineExclusions $exclusions, float $top, float &$cursor, float &$indent, float &$lineOffset): FlowItem
+    private function emit(array $pieces, float $x, float $width, ComputedStyle $style, ?LineExclusions $exclusions, float $top, float &$cursor, float &$indent, float &$lineOffset, bool $softWrap = false): FlowItem
     {
         $space = $this->available($pieces, true, $x, $width, $style, $exclusions, $top + $cursor + $lineOffset, $indent);
-        $item = $this->line($pieces, $space->x, $space->width, $style);
+        $item = $this->line($pieces, $space->x, $space->width, $style, $softWrap);
         $gap = $space->top - $top - $cursor;
         if ($gap > 0) {
             $translation = new CommandTranslation();
