@@ -295,8 +295,29 @@ soulignements et annotations de lien. `ComputedStyle::textSpacing` expose les
 valeurs immuables `TextSpacing` en points (`null` signifie `normal`) ;
 `ComputedStyle::textIndent` expose un `TextIndent` signé avec son indicateur de
 pourcentage. L’[exemple et ses contrôles indépendants](css1.md#espacements-et-retrait-de-première-ligne)
-montrent le comportement implémenté. Justification, transformation et décorations
-supplémentaires restent absentes.
+montrent le comportement implémenté.
+
+## Transformation, décoration et justification du texte
+
+`text-transform: uppercase`, `lowercase`, `capitalize` ou `none` change
+l’apparence tout en conservant le texte Unicode source dans le PDF. L’attribut
+HTML `lang` hérité fournit le contexte de casse ; les cas linguistiques
+listés comme absents dans le guide sont refusés. `ComputedStyle::textTransform` est une enum
+`TextTransform`. `CharacterMapping` décrit le rapport source/dessin avant
+le repli de police et les petites capitales.
+
+`text-decoration` accepte les combinaisons sans répétition de `underline`,
+`overline`, `line-through` et `blink`, ou `none`. `ComputedStyle::textDecoration`
+porte la valeur calculée locale ; `decorationLayers()` expose les styles
+originaux propagés. Un enfant avec `none` conserve le trait d’un ancêtre.
+L’ancien argument de constructeur `underline` reste utilisable. `blink` est
+statique dans le PDF.
+
+`text-align: justify` étire les espaces des lignes coupées automatiquement ;
+dernière ligne et ligne terminée par BR restent alignées à gauche. Le texte
+préservé `pre`/`pre-wrap` n’est pas étiré. L’[exemple de formatage](css1.md#formatage-du-texte)
+précise frontières de casse, langues refusées, métriques fixes des décorations,
+conventions d’espacement et commandes de validation indépendante.
 
 ## Flottants bornés et contrôles statiques
 

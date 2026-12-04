@@ -6,11 +6,16 @@ An independent, object-oriented **native PHP** HTML/CSS paginator built on the
 PDFToolkit core. It produces selectable Unicode text, embedded TrueType fonts,
 images and a logical PDF structure tree without a browser or JavaScript engine.
 
-Version 0.5 extends the documented native input profile. HTML/CSS coverage remains
+Version 0.6 extends the documented native input profile. HTML/CSS coverage remains
 partial, and unsupported features are rejected by default. See
 [coverage](docs/coverage.md), [architecture](docs/architecture.md) and
 [examples](examples/README.md). Tagged output is not a PDF/UA or PDF/A certificate. Development follows
 [CSS1 → CSS2 → CSS2.1 → modules](docs/css-levels.md), with explicit qualification gates.
+
+Version 0.6 adds inherited `text-transform`, propagated underline/overline/strike
+decorations and inter-word justification, with original Unicode text preserved
+in the PDF. The native example compares the drawn glyphs, line geometry and
+links with independent measurements in Chromium and Firefox.
 
 Version 0.5 works through the CSS1 font properties: size keywords, `bolder` and
 `lighter`, `oblique`, synthesized `small-caps`, faces labeled with any of the nine
@@ -19,13 +24,13 @@ No bold, italic or oblique is synthesized. Version 0.4 added signed
 `word-spacing`, `letter-spacing` and first-line `text-indent`. The
 [CSS1 examples](docs/css1.md) show these properties alongside the historical
 box/float/clear case and independent borders. Text remains selectable and link
-annotations follow its geometry. The registry records 54 partial and
-8 unsupported requirements; **complete CSS1 remains unqualified**.
+annotations follow its geometry. The registry records 55 partial and
+7 unsupported requirements; **complete CSS1 remains unqualified**.
 
 ## Install
 
 ```sh
-composer require pdftoolkit/html-to-pdf:^0.5
+composer require pdftoolkit/html-to-pdf:^0.6
 ```
 
 The core is installed under its canonical Composer name `pdftoolkit/pdf:^0.12.2`.

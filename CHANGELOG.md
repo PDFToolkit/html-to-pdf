@@ -2,6 +2,30 @@
 
 [English](CHANGELOG.md) · [Français](CHANGELOG.fr.md)
 
+## 0.6.0 — 2026-12-04
+
+- Add inherited CSS1 `text-transform` values with explicit immutable mappings
+  from source Unicode to drawn characters. Case conversion precedes font fallback
+  and small capitals; expansions such as `ß` to `SS` keep original `ActualText`
+  and `ToUnicode`. Capitalization and final Greek sigma retain context across
+  spans. Language-specific tailoring outside the documented profile is rejected.
+- Add combinations of underline, overline and line-through, with static `blink`.
+  Propagated layers preserve their origin color and font size; descendant `none`
+  does not remove them, explicit `inherit` copies the local computed value, and
+  floats start a new scope. Fixed line metrics and unsupported contexts are
+  documented. The legacy `underline` constructor argument remains usable.
+- Add inter-word justification on soft-wrapped lines, preserving final/BR lines,
+  pre/pre-wrap content and explicit letter spacing. Drawing, decorations,
+  backgrounds and link rectangles share the adjusted advances.
+- Add an original two-page native example, independent Chromium/Firefox and PDF
+  witnesses, and negative oracle controls. Keep the existing spacing, font and
+  historical W3C regressions. Document source-preserving expansion spacing and
+  fixed decoration metrics without claiming browser-pixel equivalence.
+- Make composition an explicit production rule, checked automatically with the
+  existing exception and external parser contracts allowlisted. Update the
+  English/French guides and the coverage registry: 55 partial and 7 unsupported
+  requirements; complete CSS1, PDF/A and PDF/UA remain unqualified.
+
 ## 0.5.0 — 2026-11-11
 
 - Complete the value grammar of the CSS1 font properties. `font-size` accepts the

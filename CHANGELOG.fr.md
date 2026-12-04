@@ -2,6 +2,32 @@
 
 [English](CHANGELOG.md) · [Français](CHANGELOG.fr.md)
 
+## 0.6.0 — 2026-12-04
+
+- Ajouter les valeurs CSS1 héritées de `text-transform`, avec correspondances
+  immuables explicites entre Unicode source et caractères dessinés. La casse
+  précède repli de police et petites capitales ; les expansions comme `ß` vers
+  `SS` conservent `ActualText` et `ToUnicode` originaux. Capitalisation et sigma
+  grec final gardent leur contexte entre spans. Les adaptations liées à la langue
+  hors du profil documenté sont refusées.
+- Ajouter les combinaisons de soulignement, trait supérieur et barré, avec `blink`
+  statique. Les couches propagées conservent couleur et taille d’origine ; un
+  enfant avec `none` ne les supprime pas, `inherit` copie la valeur calculée
+  locale et les flottants ouvrent un nouveau contexte. Métriques fixes et limites
+  sont documentées. L’ancien argument de constructeur `underline` reste utilisable.
+- Ajouter la justification entre mots sur les coupures automatiques, en préservant
+  dernière ligne/BR, contenu pre/pre-wrap et espacement explicite des lettres.
+  Dessin, décorations, fonds et rectangles de lien partagent les avances ajustées.
+- Ajouter un exemple natif original de deux pages, des témoins indépendants PDF
+  et Chromium/Firefox et des contrôles négatifs des oracles. Conserver les
+  régressions d’espacements, de polices et du cas W3C historique. Documenter
+  l’espacement fondé sur la source des expansions et les métriques fixes des
+  décorations sans annoncer d’équivalence des pixels navigateur.
+- Rendre explicite la composition en production, vérifiée automatiquement avec
+  les contrats existants d’exceptions et du parseur externe autorisés séparément.
+  Actualiser guides FR/EN et registre : 55 exigences partielles et 7 absentes ;
+  CSS1 complet, PDF/A et PDF/UA restent non qualifiés.
+
 ## 0.5.0 — 2026-11-11
 
 - Compléter la grammaire des valeurs des propriétés de police CSS1. `font-size`

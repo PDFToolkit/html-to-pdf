@@ -116,3 +116,12 @@ same adjusted advances, with optional ligatures disabled only for nonzero letter
 spacing. Grapheme boundaries keep combining marks attached; unsupported
 cross-run graphemes and negative total advances fail explicitly. First-line
 eligibility belongs to the block flow, so later fragments do not restart an indent.
+
+`CaseTransformer` computes immutable `CharacterMapping` values over a complete
+inline context before wrapping. `TextFragment` carries inherited language and
+transform mode; original source indices survive expansions, itemization,
+shaping, caching and serialization. `LineJustification` adds only eligible word
+spacing after line breaks are chosen. `TextDecoration` stores the local value,
+`TextDecorationLayer` preserves origin style, and `TextDecorationPainter` draws
+lines from those layers. The formatter composes these collaborators; no new
+business hierarchy is introduced.

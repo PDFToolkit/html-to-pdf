@@ -283,8 +283,27 @@ underlines and link bounds. `ComputedStyle::textSpacing` exposes immutable
 `TextSpacing` values in points (`null` means `normal`);
 `ComputedStyle::textIndent` exposes a signed `TextIndent` with its percentage flag.
 The [text example and independent checks](css1.md#text-spacing-and-first-line-indentation)
-show the implemented behavior. Justification, text transformation and additional
-decorations remain unsupported.
+show the implemented behavior.
+
+## Text transformation, decoration and justification
+
+Use `text-transform: uppercase`, `lowercase`, `capitalize` or `none` to change
+appearance while preserving source Unicode in the PDF. Inherited HTML `lang`
+selects the casing context; the unsupported language cases listed in the guide are rejected.
+`ComputedStyle::textTransform` is a `TextTransform` enum. `CharacterMapping`
+records the source-to-drawing relationship before font fallback and small capitals.
+
+`text-decoration` accepts distinct combinations of `underline`, `overline`,
+`line-through` and `blink`, or `none`. `ComputedStyle::textDecoration` is the
+local computed value; `decorationLayers()` exposes propagated origin styles.
+A child with `none` keeps an ancestor's line. The old `underline` constructor
+argument remains usable. `blink` stays static in PDF.
+
+`text-align: justify` expands word spaces on soft-wrapped lines; final lines
+and BR-ended lines stay left aligned. Preserved `pre`/`pre-wrap` text is not
+expanded. The [formatting example](css1.md#text-formatting) documents exact
+casing boundaries, rejected language tailoring, fixed decoration metrics,
+spacing conventions and independent validation commands.
 
 ## Bounded floats and static controls
 

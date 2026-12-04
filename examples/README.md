@@ -81,3 +81,9 @@ The PDF oracle identifies each embedded program, then checks the face, size,
 glyphs, advances and Unicode text of every measured fragment. The
 [CSS1 guide](../docs/css1.md#font-properties) explains setup and lists the seven
 asserted deviations and what the oracle does not cover.
+
+The [text formatting example](../docs/css1.md#text-formatting) adds case mapping,
+propagated decorations and justification. Use `examples/generate-text-formatting.php`,
+then `tools/validate_text_formatting.cjs` and `tools/validate_text_formatting.py`
+as shown in the guide; every page and every oracle receipt belongs to the same
+source and supplied font.

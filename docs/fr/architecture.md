@@ -124,3 +124,12 @@ frontières de graphèmes gardent les accents attachés ; graphèmes inter-fragm
 non pris en charge et avances totales négatives échouent explicitement. La
 première ligne admissible appartient au flux du bloc ; les fragments suivants
 ne recommencent pas son retrait.
+
+`CaseTransformer` calcule des `CharacterMapping` immuables sur un contexte inline
+entier avant les retours à la ligne. `TextFragment` porte langue héritée et mode
+de transformation ; les indices source survivent aux expansions, au découpage
+par police, au façonnage, au cache et à l’écriture PDF. `LineJustification` ajoute
+uniquement l’espacement de mots admissible après le choix des coupures.
+`TextDecoration` porte la valeur locale, `TextDecorationLayer` conserve le style
+d’origine, `TextDecorationPainter` dessine ses traits. Le formateur compose ces
+collaborateurs sans nouvelle hiérarchie métier.

@@ -2,6 +2,71 @@
 
 [English](../css1.md) · [Français](css1.md)
 
+## Formatage du texte
+
+La version 0.6 ajoute `text-transform: none | capitalize | uppercase | lowercase`
+hérité, `text-align: justify` et les combinaisons de `underline`, `overline`,
+`line-through` et `blink`. L’exemple natif de deux pages fournit explicitement
+la police Noto Sans. Les témoins navigateur mesurent la même source dans Chromium
+et Firefox ; l’oracle PDF lit les glyphes incorporés, le texte Unicode source,
+les avances, les rectangles de décoration et les liens indépendamment du modèle PHP.
+
+[Source HTML](../../examples/sources/text-formatting.html) ·
+[Générateur](../../examples/generate-text-formatting.php)
+
+![Première page du PDF natif du formatage du texte](../../examples/previews/text-formatting.png)
+
+```css
+.titre { text-transform: uppercase; }
+.relecture { text-decoration: underline line-through; color: #176a80; }
+.texte { text-align: justify; }
+```
+
+```sh
+php -d memory_limit=512M examples/generate-text-formatting.php _build/text-formatting
+node tools/validate_text_formatting.cjs _build/text-formatting/browser
+python tools/validate_text_formatting.py --pdf _build/text-formatting/text-formatting.pdf \
+  --manifest _build/text-formatting/manifest.json \
+  --browser-report _build/text-formatting/browser/browser-report.json \
+  --output _build/text-formatting/pdf
+python tools/test_text_formatting_oracle.py
+node tools/test_text_formatting_oracle.cjs
+```
+
+La transformation précède le repli de police et les petites capitales. Pour la
+source `Straße` en majuscules, le PDF dessine `STRASSE` tandis que `ActualText`
+et `ToUnicode` conservent `Straße`. L’espacement suit toujours les frontières
+de graphèmes source, même quand un caractère dessine plusieurs glyphes : aucune
+équivalence navigateur de l’espacement des expansions n’est annoncée.
+`capitalize` transforme la première lettre ou le premier chiffre d’un mot sans
+mettre le reste en minuscules. Les mots continuent entre spans et enfants avec
+`none` ; apostrophes droites/courbes internes conservées, tirets, autres
+ponctuations, espaces, BR, éléments remplacés et frontières de blocs séparateurs.
+Les ponctuations de connexion comme underscore restent dans le mot sans consommer
+sa première lettre (`_hello foo_bar` devient `_Hello Foo_bar`).
+Le sigma grec final est résolu entre spans. La casse liée à la langue est refusée
+explicitement pour `tr`, `az` et `lt`, pour `capitalize` néerlandais `nl` et
+`uppercase` grec `el` ; `none` reste toujours utilisable. Ce profil borné ne
+qualifie pas toutes les langues ni les frontières de mots Unicode.
+
+La propagation d’une décoration est distincte de sa valeur calculée locale.
+Un descendant avec `none` ne supprime pas le trait d’un ancêtre et sa couleur de
+texte ne recolore pas ce trait. `inherit` copie la décoration propre du parent
+et crée une nouvelle couche. Les flottants ouvrent un nouveau contexte ; images
+et instantanés radio ne sont pas décorés. Les traits utilisent la taille de
+police d’origine : soulignement à +0,1em sous la ligne de base, trait supérieur
+à −0,8em, barré à −0,3em, épaisseur `max(0,5pt, 1em / 16)`. Ce sont des conventions
+de dessin fixes, sans équivalence avec les tables de soulignement des polices
+ou les pixels des navigateurs. `blink` produit une sortie statique sans animation.
+
+La justification étire les espaces U+0020 et U+00A0 après la coupure ordinaire des
+lignes. Seules les lignes coupées automatiquement sont étirées ; dernière ligne
+du paragraphe et ligne terminée par BR gardent l’alignement gauche normal.
+Le contenu `pre` et `pre-wrap` n’est pas étiré, l’espacement explicite des lettres
+est inchangé. Texte dessiné, décorations, fonds et liens cliquables partagent
+les mêmes avances ajustées. Justification de toutes les écritures, césure et
+qualification CSS1 complète restent hors de ce jalon.
+
 ## Propriétés de police
 
 La version 0.5 parcourt les six propriétés de police de CSS1 et l’appariement de
@@ -148,8 +213,8 @@ Le retrait en pourcentage utilise la largeur de contenu du bloc contenant les
 lignes, pas leur largeur temporaire à côté d’un flottant. Le retrait ne recommence
 pas après un `br`, un saut de page ou un fragment inline anonyme suivant un bloc
 enfant dans le flux. Un bloc descendant possède sa propre règle de première
-ligne. Transformation, justification et autres contextes de décoration restent
-à réaliser. Un espacement négatif excessif
+ligne. Transformation, justification et décorations propagées sont décrites
+plus haut ; leur qualification complète par valeur/contexte reste ouverte. Un espacement négatif excessif
 produisant une avance totale négative est refusé explicitement. Les tabulations
 préservées avec un espacement de lettres ou de mots non nul lèvent aussi
 `UnsupportedFeature` ; leur profil à espacement normal reste inchangé, sans
@@ -258,7 +323,7 @@ de chaque page et les témoins Chromium/Firefox de styles calculés et de géom�
 Elles identifient le candidat exact et les versions des outils. Un aperçu ne
 prouve ni l’équivalence navigateur/PDF ni une certification d’accessibilité.
 
-Le [registre](../../resources/css-coverage.json) compte 54 exigences partielles
-et 8 absentes. **CSS1 reste incomplet** ; les prochaines étapes sur le texte et
+Le [registre](../../resources/css-coverage.json) compte 55 exigences partielles
+et 7 absentes. **CSS1 reste incomplet** ; les prochaines étapes sur le texte et
 les polices figurent dans la [progression](css-levels.md). Aucune conformité
 PDF/A ou PDF/UA n’est annoncée.

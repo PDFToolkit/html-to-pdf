@@ -1,6 +1,67 @@
-# CSS1: fonts, text spacing, floats and borders
+# CSS1: text formatting, fonts, floats and borders
 
 [English](css1.md) · [Français](fr/css1.md)
+
+## Text formatting
+
+Version 0.6 adds inherited `text-transform: none | capitalize | uppercase | lowercase`,
+`text-align: justify`, and combinations of `underline`, `overline`, `line-through`
+and `blink`. The two-page native example uses an explicitly supplied Noto Sans
+font. Its browser witnesses measure the same source in Chromium and Firefox;
+the PDF oracle reads the embedded glyphs, source Unicode, advances, decoration
+rectangles and link geometry independently of PHP layout objects.
+
+[HTML source](../examples/sources/text-formatting.html) ·
+[Generator](../examples/generate-text-formatting.php)
+
+![First page of the native text formatting PDF](../examples/previews/text-formatting.png)
+
+```css
+.title { text-transform: uppercase; }
+.review { text-decoration: underline line-through; color: #176a80; }
+.copy { text-align: justify; }
+```
+
+```sh
+php -d memory_limit=512M examples/generate-text-formatting.php _build/text-formatting
+node tools/validate_text_formatting.cjs _build/text-formatting/browser
+python tools/validate_text_formatting.py --pdf _build/text-formatting/text-formatting.pdf \
+  --manifest _build/text-formatting/manifest.json \
+  --browser-report _build/text-formatting/browser/browser-report.json \
+  --output _build/text-formatting/pdf
+python tools/test_text_formatting_oracle.py
+node tools/test_text_formatting_oracle.cjs
+```
+
+Transformation happens before font fallback and small capitals. The PDF draws
+`STRASSE` for source `Straße` in uppercase while `ActualText` and `ToUnicode`
+retain `Straße`. Spacing continues to follow source grapheme boundaries, including
+when one character draws several glyphs; this is not a claim of browser-equivalent
+letter spacing on expansions. `capitalize` changes the first letter or digit
+of a word without lowercasing the rest. Words continue across spans and children
+with `none`; internal straight/curly apostrophes stay inside a word, while hyphens,
+other punctuation, spaces, BRs, replaced elements and block boundaries separate
+words. Connector punctuation such as underscore stays inside a word without
+consuming its first letter (`_hello foo_bar` becomes `_Hello Foo_bar`). Final Greek sigma is resolved across spans. Language-specific casing is
+explicitly rejected for `tr`, `az` and `lt`, for Dutch `nl` capitalization and
+for Greek `el` uppercase; `none` is always usable. This is a bounded casing profile,
+not full language or Unicode word-boundary qualification.
+
+Decoration is propagated separately from its local computed value. Descendant
+`none` cannot erase an ancestor's line; changing text color does not recolor that
+line. Explicit `inherit` copies the parent's own decoration and creates a new
+layer. Floats start a new scope; images and radio snapshots are not decorated.
+Lines use the origin's font size: underline at +0.1em below the baseline,
+overline at −0.8em, strike-through at −0.3em, and thickness `max(0.5pt, 1em / 16)`.
+These are fixed painting conventions, not font underline-table or browser-pixel
+equivalence. `blink` produces static output without animation.
+
+Justification expands U+0020 and U+00A0 word spaces after ordinary line breaking.
+Only soft-wrapped lines are expanded; the paragraph's final line and BR-ended
+lines retain normal left alignment. `pre` and `pre-wrap` text is not expanded.
+Explicit letter spacing is unchanged. Drawing, decorations, backgrounds and
+clickable links use the same adjusted advances. Full-script justification,
+hyphenation and complete CSS1 qualification remain outside this milestone.
 
 ## Font properties
 
@@ -141,8 +202,8 @@ serve line breaking, drawing, decorations and link annotations.
 The percentage indent uses the content width of the block containing the lines,
 not a line's temporary width beside a float. The indent is not restarted by a
 `br`, page break or later anonymous inline fragment after an in-flow child block.
-A descendant block has its own first-line rule. Text transformation, justification
-and the remaining decoration contexts are still pending.
+A descendant block has its own first-line rule. Text transformation, justification and propagated decorations are described above.
+Their complete value/context qualification remains open.
 An excessive negative spacing that produces a negative total run advance is
 rejected explicitly. Preserved tabs with nonzero letter or word spacing also
 raise `UnsupportedFeature`; normal-spacing tabs retain their existing profile,
@@ -247,6 +308,6 @@ Chromium/Firefox witnesses for selected computed styles and box geometry. It
 identifies the exact candidate and tool versions. A preview alone does not prove
 browser/PDF equivalence or accessibility certification.
 
-The [coverage registry](../resources/css-coverage.json) records 54 partial and
-8 unsupported requirements. **CSS1 remains incomplete**, with further text/font work
+The [coverage registry](../resources/css-coverage.json) records 55 partial and
+7 unsupported requirements. **CSS1 remains incomplete**, with further text/font work
 remaining in the [qualification sequence](css-levels.md). No PDF/A or PDF/UA claim is made.

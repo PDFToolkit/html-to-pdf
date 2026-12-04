@@ -11,6 +11,11 @@
    described in `docs/css1.md`, with their negative controls.
    Inspect every rendered page; retain tool versions, PDF hashes and reports.
    A passing syntax check is not a PDF/UA or PDF/A certification.
+   Also regenerate `text-formatting`, run its independent Chromium/Firefox and
+   PDF oracles plus their negative controls, and inspect both native pages.
+   Verify source Unicode independently of transformed glyphs, origin decoration
+   colors and spans, justification/final lines and adjusted link rectangles.
+
 3. Require the exact candidate commit to pass CI on PHP 8.3, 8.4 and 8.5.
 4. Confirm the version tag is absent locally and remotely. Create an annotated
    immutable tag at that validated commit and publish a GitHub release with

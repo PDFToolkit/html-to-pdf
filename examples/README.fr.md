@@ -84,3 +84,9 @@ L’oracle PDF identifie chaque programme incorporé, puis contrôle face, corps
 glyphes, avances et texte Unicode de chaque fragment mesuré. Le
 [guide CSS1](../docs/fr/css1.md#propriétés-de-police) précise l’installation et
 énumère les sept écarts affirmés et ce que l’oracle ne couvre pas.
+
+L’[exemple de formatage](../docs/fr/css1.md#formatage-du-texte) ajoute la casse,
+les décorations propagées et la justification. Utiliser `examples/generate-text-formatting.php`,
+puis `tools/validate_text_formatting.cjs` et `tools/validate_text_formatting.py`
+comme indiqué dans le guide ; chaque page et chaque reçu d’oracle correspondent
+à la même source et à la même police fournie.
